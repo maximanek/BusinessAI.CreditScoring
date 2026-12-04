@@ -15,6 +15,9 @@ model input (ADR-003), so this comes through proxies (credit limit, payment hist
 - `fairlearn.reductions.ExponentiatedGradient` on the logistic regression pipeline, objective
   `ErrorRate(costs={"fp": 1, "fn": 5})` so the constraint holds at our cost-optimal decisions,
   constraint `TruePositiveRateParity(difference_bound=0.01)`. Age is used only in `fit`.
+  The positive label is `DEFAULT=1`, so this equalises the rejection rate among clients who
+  defaulted across age groups, not the approval rate among clients who repaid (the
+  "equal opportunity" metric the tab reports; that one is `FalsePositiveRateParity`).
 - LightGBM as the base was rejected: 2–3.5 min to fit vs ~25 s for logreg (image build time).
 - The mixture's `predict` is randomized. We use a deterministic score instead: the
   weight-averaged `predict_proba` of the base models, mapped back from the 5:1 cost-weighted
@@ -33,7 +36,8 @@ model input (ADR-003), so this comes through proxies (credit limit, payment hist
 | **TruePositiveRateParity** | **0.93** | **0.98** | **0.747** |
 
 TruePositiveRateParity was chosen: DI well above 0.8 at the smallest accuracy cost
-(−0.005 AUC). Trade-off: overall approval drops from ~64% to ~60%.
+(−0.005 AUC vs its own logreg base; the tab compares against that base). Trade-off: overall
+approval drops from ~64% to ~60%.
 
 ## Consequences
 

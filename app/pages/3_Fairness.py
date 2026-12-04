@@ -134,8 +134,15 @@ st.caption(
 )
 
 c1, c2 = st.columns(2)
+# The toggle is drawn later, but its session state already holds the clicked value.
+mitigate_on = st.session_state.get("mitigate", False)
 approach = c1.radio(
-    "Podejście", list(APPROACHES), format_func=APPROACHES.get, horizontal=True, key="approach"
+    "Podejście",
+    list(APPROACHES),
+    format_func=APPROACHES.get,
+    horizontal=True,
+    key="approach",
+    disabled=mitigate_on,
 )
 attribute = c2.radio(
     "Grupa", list(ATTRIBUTES), format_func=ATTRIBUTES.get, horizontal=True, key="attribute"
@@ -147,30 +154,33 @@ threshold = c1.slider(
     float(DEFAULT_THRESHOLD),
     0.01,
     key="threshold",
-    # The toggle is drawn later, but its session state already holds the clicked value.
-    disabled=approach == "rules" and not st.session_state.get("mitigate", False),
+    disabled=approach == "rules" and not mitigate_on,
     help="Domyślnie próg kosztowo optymalny 1/6 (błędna akceptacja kosztuje 5, błędna odmowa 1).",
 )
 mitigate = c2.toggle("Model z korektą Fairlearn", key="mitigate")
-if approach == "rules":
-    c1.caption("Reguły dają decyzję tak/nie, próg ich nie dotyczy (tylko modelu z korektą).")
-
-before = approvals(approach, threshold)
 if not mitigate:
-    show(APPROACHES[approach], before, attribute)
+    if approach == "rules":
+        c1.caption("Reguły dają decyzję tak/nie, próg ich nie dotyczy.")
+    show(APPROACHES[approach], approvals(approach, threshold), attribute)
     st.stop()
 
+# Compare the mitigated model with its own base, so the AUC change is the cost of fairness
+# alone and not of switching models.
+BASE = "logreg"
 st.caption(
-    "Korekta: Fairlearn ExponentiatedGradient z ograniczeniem TruePositiveRateParity "
-    "dla grupy wieku (tam dysproporcja jest największa), na bazie regresji logistycznej. "
-    "Wiek jest użyty tylko przy trenowaniu, nigdy przy decyzji (ADR-005)."
+    "Korekta: Fairlearn ExponentiatedGradient (ograniczenie TruePositiveRateParity) na bazie "
+    "regresji logistycznej. Wyrównuje między grupami wieku (tam dysproporcja jest największa) "
+    "odsetek odmów wśród klientów, którzy nie spłacili. Wiek jest użyty tylko przy trenowaniu, "
+    "nigdy przy decyzji (ADR-005). Porównujemy z tym samym modelem bez korekty; "
+    "wybór podejścia wraca po wyłączeniu przełącznika."
 )
+before = approvals(BASE, threshold)
 after = approvals(MITIGATED, threshold)
 left, right = st.columns(2)
 with left:
-    m_before = show(f"Przed: {APPROACHES[approach]}", before, attribute)
+    m_before = show(APPROACHES[BASE], before, attribute)
 with right:
-    m_after = show("Po korekcie Fairlearn", after, attribute)
+    m_after = show(f"{APPROACHES[BASE]} + Fairlearn", after, attribute)
 
 st.subheader("Porównanie: sprawiedliwość vs trafność")
 st.dataframe(
@@ -181,7 +191,7 @@ st.dataframe(
                 m_before.dp_difference,
                 m_before.eo_difference,
                 before.mean(),
-                auc(approach),
+                auc(BASE),
             ],
             "Po korekcie": [
                 m_after.disparate_impact,
@@ -200,7 +210,7 @@ st.dataframe(
         ],
     ).style.format("{:.3f}")
 )
-auc_before, auc_after = auc(approach), auc(MITIGATED)
+auc_before, auc_after = auc(BASE), auc(MITIGATED)
 auc_change = f"AUC {auc_before:.3f} → {auc_after:.3f} ({auc_after - auc_before:+.3f})"
 if attribute != MITIGATION_ATTR:
     st.info("Korekta była trenowana dla grupy wieku; dla płci pokazujemy jej efekt uboczny.")
