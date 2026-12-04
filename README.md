@@ -11,7 +11,12 @@ Requires Docker Desktop. No accounts or keys.
 make up
 ```
 
-Open http://localhost:8501.
+Open http://localhost:8501. The first build installs packages and trains the models (a few
+minutes, needs internet); after that the app starts in seconds and runs offline.
+
+Tabs: **Wniosek** (single application: rules vs model, reasons), **Porównanie** (AUC, confusion
+matrices, cost of errors), **Fairness** (per sex / age group, 80% rule, Fairlearn correction),
+**Wsad** (CSV batch). Demo script in Polish: `docs/demo.md`.
 
 ## Develop
 
