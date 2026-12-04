@@ -30,7 +30,12 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Brak wymaganych kolumn: {', '.join(missing)}")
     out = df.copy()
-    out[RAW_FEATURES] = out[RAW_FEATURES].apply(pd.to_numeric, errors="coerce").astype(float)
+    out[RAW_FEATURES] = (
+        out[RAW_FEATURES]
+        .apply(pd.to_numeric, errors="coerce")
+        .astype(float)
+        .replace([np.inf, -np.inf], np.nan)  # "inf" parses as a number but breaks the models
+    )
     bad = [c for c in RAW_FEATURES if out[c].isna().any()]
     if bad:
         raise ValueError(f"Puste lub nieliczbowe wartości w kolumnach: {', '.join(bad)}")

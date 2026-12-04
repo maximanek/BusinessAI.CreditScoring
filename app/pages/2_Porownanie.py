@@ -38,7 +38,7 @@ with st.sidebar:
         "Próg modelu: odmowa, gdy P(niespłaty) ≥",
         min_value=0.05,
         max_value=0.70,
-        value=round(DEFAULT_THRESHOLD, 2),
+        value=DEFAULT_THRESHOLD,
         step=0.01,
     )
     cost_fa = st.number_input(
@@ -75,7 +75,7 @@ st.dataframe(
     .highlight_min(subset=lower, color="#2e7d3240")
     .format("{:.3f}", subset=["AUC", "Gini", "Precyzja", "Czułość"])
     .format("{:.1%}", subset=["Odsetek akceptacji"])
-    .format("{:,.0f}", subset=lower),
+    .format("{:,.0f}", subset=lower, thousands=" "),
     width="stretch",
 )
 

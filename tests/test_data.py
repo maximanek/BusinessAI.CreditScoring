@@ -30,6 +30,8 @@ def test_add_features_rejects_bad_input(make_applicant):
         add_features(make_applicant().drop(columns="PAY_AMT6"))
     with pytest.raises(ValueError, match="LIMIT_BAL"):
         add_features(make_applicant(limit="dużo"))
+    with pytest.raises(ValueError, match="LIMIT_BAL"):
+        add_features(make_applicant(limit="inf"))
 
 
 def test_load_data_and_split(data):

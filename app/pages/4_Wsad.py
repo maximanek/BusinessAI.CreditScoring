@@ -1,3 +1,4 @@
+import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -40,13 +41,20 @@ if upload is None:
     st.stop()
 
 try:
-    raw = pd.read_csv(upload)
+    # A row with an extra field (e.g. a decimal comma) would otherwise shift every value by one
+    # column or be silently truncated, so make pandas' warning an error.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", pd.errors.ParserWarning)
+        raw = pd.read_csv(upload, index_col=False)
     if len(raw) > MAX_ROWS:
         st.warning(f"Plik ma {len(raw)} wierszy; oceniono pierwsze {MAX_ROWS}.")
         raw = raw.head(MAX_ROWS)
     if raw.empty:
         raise ValueError("Plik nie zawiera żadnych wniosków.")
     apps = add_features(raw)
+except pd.errors.ParserWarning:
+    st.error("Nie można odczytać pliku: liczba pól w wierszu nie zgadza się z nagłówkiem.")
+    st.stop()
 except (ValueError, UnicodeDecodeError, pd.errors.ParserError) as e:
     st.error(f"Nie można odczytać pliku: {e}")
     st.stop()

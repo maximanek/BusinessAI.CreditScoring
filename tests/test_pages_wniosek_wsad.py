@@ -50,3 +50,11 @@ def test_wsad_shows_polish_error_for_bad_file(monkeypatch):
     at = page("4_Wsad.py")
     assert not at.exception
     assert "Brak wymaganych kolumn" in at.error[0].value
+
+
+def test_wsad_rejects_row_with_extra_field(monkeypatch):
+    header, first, *rest = SAMPLE.read_text().splitlines()
+    upload(monkeypatch, "\n".join([header, first + ",5", *rest]).encode())
+    at = page("4_Wsad.py")
+    assert not at.exception
+    assert "liczba pól" in at.error[0].value
